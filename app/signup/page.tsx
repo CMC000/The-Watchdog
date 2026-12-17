@@ -6,28 +6,31 @@ import { signupAction } from "@/app/actions";
 import { getCurrentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Create your account" };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
-  if (await getCurrentUser()) redirect("/");
+  if (await getCurrentUser()) redirect("/app");
   const { deleted } = await searchParams;
   return (
     <AuthShell
-      title="Try SpendWatch"
-      subtitle="Create an account, verify a card (no charge), then upload your card exports or explore the demo."
+      step={1}
+      title="Create your account"
+      subtitle="Next you'll verify a card with Stripe. You won't be charged."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-cobalt hover:text-cobalt-hover hover:underline">
+            Log in
+          </Link>
+        </>
+      }
     >
-      {deleted && <p className="mb-4 rounded-md bg-neutral-100 p-3 text-sm text-neutral-700">Your account and data were deleted.</p>}
-      <CredentialsForm
-        action={signupAction}
-        submitLabel="Create account"
-        autoComplete="new-password"
-        passwordHint="At least 10 characters."
-      />
-      <p className="mt-4 text-center text-sm text-neutral-600">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-neutral-900 underline">
-          Log in
-        </Link>
-      </p>
+      {deleted && (
+        <p className="mb-6 rounded-[10px] bg-canvas px-3.5 py-2.5 text-[14px] text-ink-muted" role="status">
+          Your account, data and saved card were deleted.
+        </p>
+      )}
+      <CredentialsForm action={signupAction} submitLabel="Create account" autoComplete="new-password" passwordHint="At least 10 characters." />
     </AuthShell>
   );
 }

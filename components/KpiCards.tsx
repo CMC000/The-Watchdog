@@ -1,53 +1,57 @@
 import { formatUSD } from "@/lib/money";
 
-interface Kpis {
+export interface KpiStripProps {
+  monthLabel: string;
   saasSpendCents: number;
   prevSaasSpendCents: number;
-  allSpendCents: number;
   flaggedWasteCents: number;
-  cancelWasteCents: number;
   activeAlerts: number;
-  allTimeActiveAlerts: number;
+  /** Optional secondary lines (dashboard only). */
+  cancelWasteCents?: number;
+  allTimeActiveAlerts?: number;
+  compact?: boolean;
 }
 
-export default function KpiCards({ kpis, monthLabel }: { kpis: Kpis; monthLabel: string }) {
-  const delta = kpis.prevSaasSpendCents ? (kpis.saasSpendCents - kpis.prevSaasSpendCents) / kpis.prevSaasSpendCents : null;
+/** One panel, three columns split by hairlines. Flagged waste is the emphasised figure. */
+export default function KpiCards(p: KpiStripProps) {
+  const delta = p.prevSaasSpendCents ? (p.saasSpendCents - p.prevSaasSpendCents) / p.prevSaasSpendCents : null;
+  const big = p.compact ? "text-[26px]" : "text-[34px]";
+  const pad = p.compact ? "px-5 py-4" : "px-6 py-5";
   return (
-    <section className="grid gap-4 sm:grid-cols-3" aria-label="Key metrics">
-      <Card
-        label="Total monthly SaaS/AI spend"
-        value={formatUSD(kpis.saasSpendCents)}
-        sub={
-          <>
-            {monthLabel}
-            {delta !== null && (
-              <span className="ml-2 text-neutral-700">
-                {delta >= 0 ? "▲" : "▼"} {Math.abs(delta * 100).toFixed(1)}% vs prior month
-              </span>
-            )}
-          </>
-        }
-      />
-      <Card
-        label="Total flagged waste"
-        value={formatUSD(kpis.flaggedWasteCents)}
-        sub={<>Open + marked for cancellation · {formatUSD(kpis.cancelWasteCents)} queued to cancel</>}
-      />
-      <Card
-        label="Active alerts"
-        value={String(kpis.activeAlerts)}
-        sub={<>In {monthLabel} · {kpis.allTimeActiveAlerts} open across all months</>}
-      />
+    <section
+      aria-label="Key metrics"
+      className="grid divide-y divide-line rounded-[14px] border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    >
+      <div className={pad}>
+        <p className="text-[13px] text-ink-muted">SaaS and AI spend in {p.monthLabel}</p>
+        <p className={`num mt-1.5 font-semibold tracking-[-0.02em] ${big}`}>{formatUSD(p.saasSpendCents, { compact: true })}</p>
+        {delta !== null && (
+          <p className="mt-1 text-[13px] text-ink-muted">
+            <span className={delta >= 0 ? "text-spike" : "text-new"}>
+              {delta >= 0 ? "Up" : "Down"} {Math.abs(delta * 100).toFixed(1)}%
+            </span>{" "}
+            on last month
+          </p>
+        )}
+      </div>
+      <div className={`${pad} relative`}>
+        <p className="text-[13px] text-ink-muted">Flagged as likely waste</p>
+        <p className={`num mt-1.5 font-semibold tracking-[-0.02em] text-cobalt ${big}`}>
+          {formatUSD(p.flaggedWasteCents, { compact: true })}
+        </p>
+        <p className="mt-1 text-[13px] text-ink-muted">
+          {p.cancelWasteCents !== undefined && p.cancelWasteCents > 0
+            ? `${formatUSD(p.cancelWasteCents, { compact: true })} marked for cancellation`
+            : "Open and marked-for-cancellation alerts"}
+        </p>
+      </div>
+      <div className={pad}>
+        <p className="text-[13px] text-ink-muted">Alerts to review</p>
+        <p className={`num mt-1.5 font-semibold tracking-[-0.02em] ${big}`}>{p.activeAlerts}</p>
+        <p className="mt-1 text-[13px] text-ink-muted">
+          {p.allTimeActiveAlerts !== undefined ? `${p.allTimeActiveAlerts} open across all months` : `In ${p.monthLabel}`}
+        </p>
+      </div>
     </section>
-  );
-}
-
-function Card({ label, value, sub }: { label: string; value: string; sub: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <div className="text-sm text-neutral-600">{label}</div>
-      <div className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">{value}</div>
-      <div className="mt-1 text-xs text-neutral-500">{sub}</div>
-    </div>
   );
 }

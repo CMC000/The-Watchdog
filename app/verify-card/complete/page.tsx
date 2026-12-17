@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
+import { ButtonLink } from "@/components/ui/Button";
 import { getDb } from "@/lib/db";
 import { requirePageUser } from "@/lib/session";
 import { completeCardSetup, getStripe } from "@/lib/stripe";
@@ -21,17 +21,13 @@ export default async function VerifyCompletePage({ searchParams }: { searchParam
     console.error("[spendwatch] card setup completion failed", err);
     message = "We couldn't confirm the card with Stripe.";
   }
-  if (!message) redirect("/?welcome=1");
+  if (!message) redirect("/app?welcome=1");
 
   return (
-    <AuthShell title="Card not verified yet">
-      <p className="text-sm text-neutral-700">{message}</p>
-      <Link
-        href="/verify-card"
-        className="mt-4 block w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-neutral-700"
-      >
+    <AuthShell step={2} title="Card not verified yet" subtitle={message}>
+      <ButtonLink href="/verify-card" size="lg" className="w-full">
         Try again
-      </Link>
+      </ButtonLink>
     </AuthShell>
   );
 }

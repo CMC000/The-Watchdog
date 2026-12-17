@@ -1,4 +1,4 @@
-# SpendWatch v0.2
+# SpendWatch v0.3
 
 SpendWatch is a single-user web app that reads corporate card CSV exports and flags three things: **SaaS sprawl**, **duplicate tools** and **runaway AI/cloud spend**.
 
@@ -6,7 +6,21 @@ SpendWatch is a single-user web app that reads corporate card CSV exports and fl
 - **Deterministic math:** every amount, aggregation and threshold alert is computed by plain code in integer cents.
 - **Optional LLM:** an LLM is used only to name merchants that the rules dictionary doesn't recognise, and only if you turn it on.
 
+![Landing page](docs/landing.png)
+
 ![Dashboard](docs/dashboard.png)
+
+## Pages
+
+| Route | Who | What |
+|---|---|---|
+| `/` | everyone | Landing page. The hero product shot is computed live from the demo data with the same engine the app uses. |
+| `/signup`, `/login` | signed out | Email + password. Signed-in visitors are sent to `/app`. |
+| `/verify-card` | signed in | Step 2 of 3: card check through Stripe Checkout (no charge). |
+| `/app` | verified | The dashboard: upload, KPIs, chart, alerts. `?month=YYYY-MM` picks a month. |
+| `/account` | signed in | Profile, saved card, sign out, delete account. |
+
+Design: one system of tokens in `app/globals.css` (canvas `#F3F6FB`, ink `#0F1B33`, cobalt `#2F5BEA`), set in Inter with its optical-size axis. The only automatic animation is the hero chart's one-time bar grow and callout, and it is off when the visitor prefers reduced motion.
 
 ## Access: accounts + card verification
 
@@ -45,7 +59,7 @@ Then choose one of these:
 - **Full flow with Stripe test mode:**
   1. In the Stripe Dashboard (test mode), copy your **test** secret key (`sk_test_…`) into `STRIPE_SECRET_KEY`. Set `APP_URL=http://localhost:3000`.
   2. Install the Stripe CLI, then run `stripe listen --forward-to localhost:3000/api/stripe/webhook`. Copy the `whsec_…` value it prints into `STRIPE_WEBHOOK_SECRET`.
-  3. Run `npm run dev`, open http://localhost:3000, sign up, and click **Verify card with Stripe**. Use the test card `4242 4242 4242 4242` with any future expiry date and any CVC. For a 3-D Secure challenge, use `4000 0025 0000 3155`.
+  3. Run `npm run dev`, open http://localhost:3000, click **Start free**, sign up, and click **Continue to Stripe**. Use the test card `4242 4242 4242 4242` with any future expiry date and any CVC. For a 3-D Secure challenge, use `4000 0025 0000 3155`.
   4. You land on the dashboard. Click **Load Demo Data**.
 
 Other commands:
@@ -154,6 +168,6 @@ All endpoints except the webhook require a signed-in, card-verified user and act
 | PATCH | `/api/alerts/:id` | `{ "status": "open" \| "dismissed" \| "cancel" }` |
 | POST | `/api/stripe/webhook` | Stripe events (signature-verified); handles `checkout.session.completed` for card setup |
 
-## Not in scope (v0.2)
+## Not in scope (v0.3)
 
 There are no paid plans, password reset, or live bank/Plaid integration. Refunds are ignored rather than netted, and amounts are assumed to be in a single currency (USD).

@@ -43,7 +43,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   if (!user) return { email, error: "Email or password is incorrect." };
   clearRateLimit(key);
   await startSession(user.id);
-  redirect("/");
+  redirect("/app");
 }
 
 export async function logoutAction() {

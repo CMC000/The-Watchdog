@@ -1,6 +1,8 @@
 "use client";
 import { useActionState } from "react";
 import type { FormState } from "@/app/actions";
+import { Button } from "@/components/ui/Button";
+import { FormError, inputClass } from "@/components/ui/Field";
 
 export default function CredentialsForm({
   action,
@@ -15,9 +17,9 @@ export default function CredentialsForm({
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
-    <form action={formAction} className="space-y-4">
-      <label className="block text-sm">
-        <span className="text-neutral-700">Work email</span>
+    <form action={formAction} className="space-y-5">
+      <label className="block text-[14px] font-medium">
+        Work email
         <input
           name="email"
           type="email"
@@ -25,33 +27,25 @@ export default function CredentialsForm({
           defaultValue={state?.email}
           required
           autoComplete="email"
-          className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
+          className={inputClass}
         />
       </label>
-      <label className="block text-sm">
-        <span className="text-neutral-700">Password</span>
+      <label className="block text-[14px] font-medium">
+        Password
         <input
           name="password"
           type="password"
           required
           minLength={autoComplete === "new-password" ? 10 : undefined}
           autoComplete={autoComplete}
-          className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
+          className={inputClass}
         />
-        {passwordHint && <span className="mt-1 block text-xs text-neutral-500">{passwordHint}</span>}
+        {passwordHint && <span className="mt-1.5 block text-[13px] font-normal text-ink-muted">{passwordHint}</span>}
       </label>
-      {state?.error && (
-        <p className="text-sm text-red-700" role="alert">
-          {state.error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
-      >
+      {state?.error && <FormError>{state.error}</FormError>}
+      <Button type="submit" size="lg" disabled={pending} className="w-full">
         {pending ? "Please wait…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

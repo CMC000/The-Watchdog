@@ -6,18 +6,24 @@ import { loginAction } from "@/app/actions";
 import { getCurrentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Log in" };
 
 export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/");
+  if (await getCurrentUser()) redirect("/app");
   return (
-    <AuthShell title="Log in" subtitle="Find SaaS sprawl, duplicate tools and runaway AI/cloud spend.">
+    <AuthShell
+      title="Welcome back"
+      subtitle="Log in to review this month's alerts."
+      footer={
+        <>
+          New to SpendWatch?{" "}
+          <Link href="/signup" className="font-medium text-cobalt hover:text-cobalt-hover hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
       <CredentialsForm action={loginAction} submitLabel="Log in" autoComplete="current-password" />
-      <p className="mt-4 text-center text-sm text-neutral-600">
-        New here?{" "}
-        <Link href="/signup" className="font-medium text-neutral-900 underline">
-          Create an account
-        </Link>
-      </p>
     </AuthShell>
   );
 }

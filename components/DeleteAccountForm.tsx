@@ -1,6 +1,8 @@
 "use client";
 import { useActionState } from "react";
 import { deleteAccountAction } from "@/app/actions";
+import { Button } from "@/components/ui/Button";
+import { FormError, inputClass } from "@/components/ui/Field";
 
 export default function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccountAction, undefined);
@@ -10,30 +12,22 @@ export default function DeleteAccountForm() {
       onSubmit={(e) => {
         if (!confirm("Permanently delete your account, all uploaded transactions and your saved card?")) e.preventDefault();
       }}
-      className="space-y-3"
+      className="max-w-sm space-y-4"
     >
-      <label className="block text-sm">
-        <span className="text-neutral-700">Confirm with your password</span>
+      <label className="block text-[14px] font-medium">
+        Confirm with your password
         <input
           name="password"
           type="password"
           required
           autoComplete="current-password"
-          className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
+          className={inputClass}
         />
       </label>
-      {state?.error && (
-        <p className="text-sm text-red-700" role="alert">
-          {state.error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
-      >
+      {state?.error && <FormError>{state.error}</FormError>}
+      <Button type="submit" variant="danger" disabled={pending}>
         {pending ? "Deleting…" : "Delete account"}
-      </button>
+      </Button>
     </form>
   );
 }
