@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { DB } from "./db";
 import { alerts } from "./schema";
 import { loadTxns } from "./ingest";
@@ -20,8 +20,8 @@ export interface AlertRow {
 
 const TYPE_ORDER: Record<AlertType, number> = { spike: 0, duplicate: 1, new_recurring: 2 };
 
-export function getDashboard(db: DB, requestedMonth?: string) {
-  const txns = loadTxns(db);
+export function getDashboard(db: DB, userId: number, requestedMonth?: string) {
+  const txns = loadTxns(db, userId);
   const chart = monthlyByCategory(txns);
   const months = chart.map((r) => r.month);
   const month = requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[months.length - 1];
@@ -34,6 +34,7 @@ export function getDashboard(db: DB, requestedMonth?: string) {
   const allAlerts: AlertRow[] = db
     .select()
     .from(alerts)
+    .where(eq(alerts.userId, userId))
     .orderBy(desc(alerts.month), desc(alerts.wasteCents))
     .all()
     .map((a) => ({

@@ -1,4 +1,4 @@
-# SpendWatch v0.1
+# SpendWatch v0.2
 
 SpendWatch is a single-user web app that reads corporate card CSV exports and flags three things: **SaaS sprawl**, **duplicate tools** and **runaway AI/cloud spend**.
 
@@ -8,6 +8,26 @@ SpendWatch is a single-user web app that reads corporate card CSV exports and fl
 
 ![Dashboard](docs/dashboard.png)
 
+## Access: accounts + card verification
+
+SpendWatch is now a multi-user site. Visitors **sign up** with email and password, then **verify a payment card** before they can use the app.
+
+- **No charge.** Verification runs Stripe Checkout in `setup` mode, which saves the card to a Stripe customer for $0.
+- **Card numbers never touch SpendWatch.** They are typed into Stripe's hosted page. SpendWatch stores only the Stripe customer ID, payment-method ID, card brand and last 4 digits.
+- **Verification is checked server-side.** On the redirect back, and again from a signature-checked webhook, the server re-fetches the Checkout Session from Stripe. It confirms the session is complete, its SetupIntent succeeded, and it belongs to this user's Stripe customer.
+- **Every user's data is private.** Transactions, alerts and the merchant cache are all scoped by user, and an API call against another user's alert returns 404.
+- **Users can delete themselves.** `/account` deletes the user, all their data and their Stripe customer.
+
+Security details:
+
+- **Passwords:** scrypt with a per-user salt, minimum 10 characters.
+- **Sessions:** random 32-byte tokens in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). Only a SHA-256 of the token is stored.
+- **Request checks:**
+  - Data-changing API calls reject cross-origin requests.
+  - Login and signup are rate-limited to 5 tries per 15 minutes. Limits are kept in memory and keyed by client IP, taken from `X-Forwarded-For`, so run it behind your host's proxy.
+
+Not included yet: password reset and email verification. Both need an email-sending service (e.g. Resend or Postmark).
+
 ## Run it locally
 
 Requires **Node.js 20+** (tested on 22) and npm.
@@ -16,29 +36,42 @@ Requires **Node.js 20+** (tested on 22) and npm.
 git clone https://github.com/cmc000/the-watchdog.git
 cd the-watchdog
 npm install
-npm run dev
+cp .env.example .env.local
 ```
 
-Open http://localhost:3000 and click **Load Demo Data**.
+Then choose one of these:
 
-The SQLite file is created automatically at `./data/spendwatch.db`. There is no migration step.
+- **Fastest (skip the card step):** set `SPENDWATCH_DEV_SKIP_CARD=1` in `.env.local`, then run `npm run dev`. This flag is ignored when `NODE_ENV=production`.
+- **Full flow with Stripe test mode:**
+  1. In the Stripe Dashboard (test mode), copy your **test** secret key (`sk_test_…`) into `STRIPE_SECRET_KEY`. Set `APP_URL=http://localhost:3000`.
+  2. Install the Stripe CLI, then run `stripe listen --forward-to localhost:3000/api/stripe/webhook`. Copy the `whsec_…` value it prints into `STRIPE_WEBHOOK_SECRET`.
+  3. Run `npm run dev`, open http://localhost:3000, sign up, and click **Verify card with Stripe**. Use the test card `4242 4242 4242 4242` with any future expiry date and any CVC. For a 3-D Secure challenge, use `4000 0025 0000 3155`.
+  4. You land on the dashboard. Click **Load Demo Data**.
 
 Other commands:
 
 ```bash
-npm test                      # unit tests for parsing, normalization and the anomaly engine
+npm test                      # unit tests: parsing, normalization, anomaly engine, auth, Stripe checks, data isolation
 npm run typecheck
 npm run build && npm start    # production build on http://localhost:3000
 ```
 
-Optional settings:
+The SQLite file is created automatically at `./data/spendwatch.db` (override with `SPENDWATCH_DB`). A v0.1 database is upgraded automatically: its single-user demo tables are dropped and recreated per-user.
 
-```bash
-cp .env.example .env.local
-# ANTHROPIC_API_KEY=...       enables the LLM fallback for unrecognised merchants
-# SPENDWATCH_LLM_MODEL=...    model override (default claude-opus-5-5)
-# SPENDWATCH_DB=/path/to.db   custom SQLite location
-```
+## Deploying
+
+SpendWatch needs a host that **keeps files on disk** for SQLite, such as Railway, Render or Fly.io with a volume, or your own server. Serverless hosts like Vercel wipe local files.
+
+1. Deploy with the included `Dockerfile`, or connect the repo on Railway or Render.
+2. Mount a **persistent volume at `/data`**. The image already sets `SPENDWATCH_DB=/data/spendwatch.db`.
+3. Set these environment variables:
+   - `APP_URL=https://your-domain`
+   - `STRIPE_SECRET_KEY`
+   - `STRIPE_WEBHOOK_SECRET`
+   - optionally `ANTHROPIC_API_KEY`
+4. In the Stripe Dashboard, go to **Developers → Webhooks** and add the endpoint `https://your-domain/api/stripe/webhook` for the event `checkout.session.completed`. Use its signing secret as `STRIPE_WEBHOOK_SECRET`.
+5. Run **one instance**. SQLite and the in-memory rate limiter are single-process.
+6. Test the whole flow with `sk_test_…` keys first, then switch to live keys.
 
 ## How it works
 
@@ -98,7 +131,7 @@ Alerts are recomputed after every upload. Each alert is keyed by `type|vendor|mo
 
 ### Demo data (`lib/demo.ts`)
 
-**Load Demo Data** replaces all data with 6 full months (ending last month) of a startup's card spend: about 300 rows, 8 cardholders and realistic merchant strings. It is generated with a seeded PRNG and always runs rules-only, so the output is deterministic.
+**Load Demo Data** replaces your own data with 6 full months (ending last month) of a startup's card spend: about 300 rows, 8 cardholders and realistic merchant strings. It is generated with a seeded PRNG and always runs rules-only, so the output is deterministic.
 
 The planted findings:
 
@@ -111,13 +144,16 @@ The planted findings:
 
 ## API
 
+All endpoints except the webhook require a signed-in, card-verified user and act only on that user's data.
+
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/api/upload` | multipart `file` field(s); returns mapping, inserted, duplicates, skipped credits and rejected rows |
-| POST | `/api/demo` | reset and seed demo data |
-| POST | `/api/reset` | delete all data |
+| POST | `/api/demo` | reset your data and seed demo data |
+| POST | `/api/reset` | delete your transactions and alerts |
 | PATCH | `/api/alerts/:id` | `{ "status": "open" \| "dismissed" \| "cancel" }` |
+| POST | `/api/stripe/webhook` | Stripe events (signature-verified); handles `checkout.session.completed` for card setup |
 
-## Not in scope (v0.1)
+## Not in scope (v0.2)
 
-There is no authentication, multi-tenancy or live bank/Plaid integration. Refunds are ignored rather than netted, and amounts are assumed to be in a single currency (USD).
+There are no paid plans, password reset, or live bank/Plaid integration. Refunds are ignored rather than netted, and amounts are assumed to be in a single currency (USD).

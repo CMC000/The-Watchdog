@@ -25,6 +25,7 @@ export function parseAmountToCents(raw: unknown): number | null {
 }
 
 export function formatUSD(cents: number, opts: { compact?: boolean } = {}): string {
+  if (cents === 0) return "$0";
   const dollars = cents / 100;
   return new Intl.NumberFormat("en-US", {
     style: "currency",

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { resetAll } from "@/lib/ingest";
+import { resetUserData } from "@/lib/ingest";
+import { requireApiUser } from "@/lib/session";
 
 export const runtime = "nodejs";
 
-export async function POST() {
-  resetAll(getDb());
+export async function POST(req: Request) {
+  const auth = await requireApiUser(req);
+  if (auth.error) return auth.error;
+  resetUserData(getDb(), auth.user.id);
   return NextResponse.json({ ok: true });
 }

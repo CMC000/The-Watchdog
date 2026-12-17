@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SpendWatch v0.1",
+  title: "SpendWatch",
   description: "Detect SaaS sprawl, duplicate tools and runaway AI/cloud spend from corporate card exports.",
 };
 
