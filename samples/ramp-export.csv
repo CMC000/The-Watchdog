@@ -1,0 +1,14 @@
+Transaction Date,Merchant Name,Amount (USD),User,Card Last 4,Ramp Category,Memo
+09/03/2026,AMAZON WEB SERVICES AWS.AMAZON.CO WA,"$3,980.12",Maya Chen,4417,Cloud Computing,
+09/05/2026,OPENAI *CHATGPT SUBSCR,$20.00,Alex Kim,8812,Software,
+09/09/2026,FIGMA *MONTHLY,$45.00,Priya Patel,1290,Software,team plan
+10/03/2026,AMAZON WEB SERVICES AWS.AMAZON.CO WA,"$4,105.77",Maya Chen,4417,Cloud Computing,
+10/05/2026,OPENAI *CHATGPT SUBSCR,$20.00,Alex Kim,8812,Software,
+10/09/2026,FIGMA *MONTHLY,$45.00,Priya Patel,1290,Software,team plan
+10/14/2026,FIGMA,$15.00,Dana Ortiz,3301,Software,
+10/22/2026,RETOOL INC,$250.00,Jordan Lee,7781,Software,
+11/03/2026,AMAZON WEB SERVICES AWS.AMAZON.CO WA,"$5,420.50",Maya Chen,4417,Cloud Computing,
+11/05/2026,OPENAI *CHATGPT SUBSCR,$20.00,Alex Kim,8812,Software,
+11/09/2026,FIGMA *MONTHLY,$45.00,Priya Patel,1290,Software,team plan
+11/12/2026,FIGMA,$15.00,Dana Ortiz,3301,Software,
+11/18/2026,FIGMA REFUND,($15.00),Dana Ortiz,3301,Software,refund
