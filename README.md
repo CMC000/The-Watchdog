@@ -44,7 +44,7 @@ Not included yet: password reset and email verification. Both need an email-send
 
 ## Run it locally
 
-Requires **Node.js 20+** (tested on 22) and npm.
+Requires **Node.js 22.12 or newer** and npm. Check with `node -v`; older versions fail with an `ERR_REQUIRE_ESM` error. If you upgrade Node later, delete `node_modules` and run `npm install` again.
 
 ```bash
 git clone https://github.com/cmc000/the-watchdog.git
