@@ -1,0 +1,75 @@
+Building in public: SpendWatch, week one 🐶💳
+
+What I set out to build:
+A tool that reads a company's card statements and tells you, in plain English, where software money is leaking:
+- a runaway OpenAI bill,
+- three people paying for the same Figma seat,
+- the new subscription nobody remembers starting.
+
+What exists today:
+SpendWatch v0.3. It's a real web app with a landing page, accounts, and a $0 card check through Stripe. You drop in a CSV export (Brex, Ramp, your bank, whatever) and it flags three patterns:
+
+  1. Spikes: a vendor jumps more than 25% month over month, or more than $500 above its 3-month average.
+  2. Duplicate seats: the same tool on 2+ people's cards in the same month.
+  3. New subscriptions: a vendor you've never paid before, over $50.
+
+Every number comes from plain, readable rules. AI only steps in to name merchants the 30-vendor dictionary doesn't recognise, and only if you switch it on.
+
+How it got here, in three releases:
+- v0.1: the engine. CSV import with automatic column matching, merchant clean-up, the three alert rules, a dashboard, and 6 months of sample data with a hidden OpenAI spike baked in.
+- v0.2: real accounts. Sign up, verify a card on Stripe's own page (no charge, and the card number never touches my server), private data per user, delete-everything-anytime.
+- v0.3: the glow-up. A landing page, one consistent design system, a dashboard that looks like it belongs to a company and not a weekend project, and a mobile layout.
+
+78 automated tests. Three releases. Many face-palms. Here are my favourites.
+
+
+THE THINGS THAT FAILED
+
+1. "Works on my machine." The classic, and the biggest one.
+   - The README said "Node 20+". I cloned the repo onto my laptop, ran it, and got a wall of ERR_REQUIRE_ESM.
+   - First fix: "you need Node 22.12." Still broken.
+   - Second fix: pin an older version of Tailwind so the error goes away. It did go away. And the site crashed silently the moment it touched the database instead. 🙃
+   - Real fix: test the database driver on every Node version one by one. It crashes on everything below 22.14.
+   - So the true minimum was 22.14, and none of my first three answers were it.
+
+2. My own landing page contradicted itself.
+   - The hero chart said "AI spend up 314%". The alert right next to it said "OpenAI +507%".
+   - Both were true: one was the whole AI category, the other was OpenAI alone. But a sceptical CFO doesn't care that you're technically right.
+   - Same page: "$3,512 above normal" in one spot, "$3,531 above average" in another. They're different measurements, labelled as if they were the same thing.
+
+3. The screenshot that showed an empty chart. The chart's intro animation hadn't finished when the screenshot was taken. Nothing was broken, but I spent a while convinced it was.
+
+4. A failed login wiped your email address. Type the wrong password and you had to retype everything. Tiny bug, maximum annoyance.
+
+5. A test server that wouldn't die. I kept "testing" my new code against the old server, which was still running in the background. Very confusing ten minutes.
+
+6. Library surprises.
+   - My setup quietly installed a brand-new major version of TypeScript, and I had to roll it back.
+   - Stripe had renamed an option I was relying on.
+
+7. The real card flow still hasn't been tested end to end. I haven't run the Stripe checkout with real test keys yet. Everything around it is tested; that one step is on the list below.
+
+8. On a phone, the dashboard was 32 pixels too wide and a button hung out of its box. Desktop looked perfect, which is exactly why I didn't notice.
+
+
+LESSONS LEARNED
+
+- If you haven't run it where your users will run it, it doesn't work yet. State requirements in the project itself (mine now refuses to install on an old Node, with a clear message) rather than in a README line nobody reads.
+- A fix that makes the error message disappear isn't a fix. Silence is worse than a loud error.
+- Check your own marketing numbers the way a sceptic would. If two figures on one screen can be read as contradicting each other, they will be.
+- Screenshots catch what tests can't. 78 green tests didn't spot the overflow, the clashing numbers or the cramped labels. Looking at the page did.
+- Plain rules build trust. "Spend jumped more than 25% on last month" is something a finance person can check. "Our model thinks…" isn't.
+- Ship ugly first, then make it pretty. v0.1 was plain on purpose, and the redesign was easy because the engine underneath was already solid.
+
+
+WHAT'S NEXT
+
+- Run the real Stripe card check in test mode, start to finish.
+- Put it online. SQLite needs a host that keeps files on disk, so the plan is Railway or similar rather than a serverless host.
+- Add password reset and email verification. Both need an email service.
+- Try it on real, anonymised card exports instead of my sample startup.
+- Find 3–5 finance or ops people willing to throw a CSV at it and tell me what it missed.
+
+If you run finance or ops at a startup and you've ever found a subscription nobody could explain, I'd love to hear the story. That's exactly what this is for.
+
+#buildinpublic #startups #fintech #saas
