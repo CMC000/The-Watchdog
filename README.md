@@ -44,7 +44,13 @@ Not included yet: password reset and email verification. Both need an email-send
 
 ## Run it locally
 
-Requires **Node.js 22.12 or newer** and npm. Check with `node -v`; older versions fail with an `ERR_REQUIRE_ESM` error. If you upgrade Node later, delete `node_modules` and run `npm install` again.
+Requires **Node.js 22.14 or newer** and npm. Check with `node -v`.
+
+On older versions the site does not run: the dev server fails with `ERR_REQUIRE_ESM` (from Tailwind's `magic-string`), and the SQLite driver crashes. `npm install` refuses to run on them. After upgrading Node, start clean:
+
+```bash
+rm -rf node_modules .next && npm install
+```
 
 ```bash
 git clone https://github.com/cmc000/the-watchdog.git
