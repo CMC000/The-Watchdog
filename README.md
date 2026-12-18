@@ -62,6 +62,15 @@ Then choose one of these:
   3. Run `npm run dev`, open http://localhost:3000, click **Start free**, sign up, and click **Continue to Stripe**. Use the test card `4242 4242 4242 4242` with any future expiry date and any CVC. For a 3-D Secure challenge, use `4000 0025 0000 3155`.
   4. You land on the dashboard. Click **Load Demo Data**.
 
+### What to try
+
+1. Open http://localhost:3000. The landing page shows a sample report.
+2. Click **Start free** and create an account (any email, a password of 10+ characters).
+3. With `SPENDWATCH_DEV_SKIP_CARD=1` you go straight to the dashboard. With Stripe test keys, verify with card `4242 4242 4242 4242`.
+4. Click **Load Demo Data**. The latest month shows 3 alerts: an OpenAI spike, and duplicate Figma and Notion seats.
+5. Mark the Figma alert for cancellation and reload the page. The choice is kept.
+6. Click **Choose files** and upload `samples/ramp-export.csv`. Then open **Account and card** from the menu under your initial, and delete the account.
+
 Other commands:
 
 ```bash
