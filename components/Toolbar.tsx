@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/Button";
 
-type UploadResult = {
+export type UploadResult = {
   file: string;
   error?: string;
   headersFound?: string[];
@@ -33,7 +33,49 @@ function summary(r: UploadResult): string {
   return parts.join(", ");
 }
 
-export default function Toolbar({ llmEnabled, hasData }: { llmEnabled: boolean; hasData: boolean }) {
+/** Where the data lives. The server app uses the API; the GitHub Pages demo keeps everything in the browser. */
+export interface ToolbarActions {
+  upload(files: File[]): Promise<UploadResult[]>;
+  /** Returns the message to show. */
+  loadDemo(): Promise<string>;
+  reset(): Promise<string>;
+}
+
+const apiActions: ToolbarActions = {
+  async upload(files) {
+    const form = new FormData();
+    files.forEach((f) => form.append("file", f));
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const json = await res.json();
+      return json.results ?? [{ file: "Upload", error: json.error ?? "Upload failed. Try again." }];
+    } catch {
+      return [{ file: "Upload", error: "Network error. Check your connection and try again." }];
+    }
+  },
+  async loadDemo() {
+    const res = await fetch("/api/demo", { method: "POST" });
+    if (!res.ok) return "Could not load the sample data. Try again.";
+    const json = await res.json();
+    return `Loaded ${json.inserted} sample transactions and found ${json.alerts.total} alerts.`;
+  },
+  async reset() {
+    await fetch("/api/reset", { method: "POST" });
+    return "All transactions and alerts deleted.";
+  },
+};
+
+export default function Toolbar({
+  llmEnabled,
+  hasData,
+  actions = apiActions,
+  resetConfirm = "Delete all your transactions and alerts?",
+}: {
+  llmEnabled: boolean;
+  hasData: boolean;
+  actions?: ToolbarActions;
+  resetConfirm?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<null | "upload" | "demo" | "reset">(null);
   const [results, setResults] = useState<UploadResult[] | null>(null);
@@ -46,19 +88,13 @@ export default function Toolbar({ llmEnabled, hasData }: { llmEnabled: boolean; 
     if (!files.length) return;
     setBusy("upload");
     setMessage(null);
-    const form = new FormData();
-    files.forEach((f) => form.append("file", f));
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      const json = await res.json();
-      setResults(json.results ?? [{ file: "Upload", error: json.error ?? "Upload failed. Try again." }]);
+      setResults(await actions.upload(files));
       refresh();
-    } catch {
-      setResults([{ file: "Upload", error: "Network error. Check your connection and try again." }]);
     } finally {
       setBusy(null);
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [actions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
@@ -72,19 +108,16 @@ export default function Toolbar({ llmEnabled, hasData }: { llmEnabled: boolean; 
     if (hasData && !confirm("Loading the sample data replaces your current transactions and alert decisions. Continue?")) return;
     setBusy("demo");
     setResults(null);
-    const res = await fetch("/api/demo", { method: "POST" });
-    const json = await res.json();
-    setMessage(res.ok ? `Loaded ${json.inserted} sample transactions and found ${json.alerts.total} alerts.` : "Could not load the sample data. Try again.");
+    setMessage(await actions.loadDemo());
     setBusy(null);
     refresh();
   }
 
   async function reset() {
-    if (!confirm("Delete all your transactions and alerts?")) return;
+    if (!confirm(resetConfirm)) return;
     setBusy("reset");
     setResults(null);
-    await fetch("/api/reset", { method: "POST" });
-    setMessage("All transactions and alerts deleted.");
+    setMessage(await actions.reset());
     setBusy(null);
     refresh();
   }

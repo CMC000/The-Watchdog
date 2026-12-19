@@ -6,6 +6,8 @@ SpendWatch is a single-user web app that reads corporate card CSV exports and fl
 - **Deterministic math:** every amount, aggregation and threshold alert is computed by plain code in integer cents.
 - **Optional LLM:** an LLM is used only to name merchants that the rules dictionary doesn't recognise, and only if you turn it on.
 
+**Live demo:** https://cmc000.github.io/The-Watchdog/ runs entirely in your browser (no sign-up, nothing uploaded). See [GitHub Pages demo](#github-pages-demo).
+
 ![Landing page](docs/landing.png)
 
 ![Dashboard](docs/dashboard.png)
@@ -86,6 +88,27 @@ npm run build && npm start    # production build on http://localhost:3000
 ```
 
 The SQLite file is created automatically at `./data/spendwatch.db` (override with `SPENDWATCH_DB`). A v0.1 database is upgraded automatically: its single-user demo tables are dropped and recreated per-user.
+
+## GitHub Pages demo
+
+The same codebase also builds a static, browser-only version for GitHub Pages:
+
+- `/`: the landing page, with **Try the demo** instead of sign-up.
+- `/demo/`: the real dashboard. Load the sample data or drop in a CSV. Parsing, merchant clean-up, alerts and decisions all run in the browser and are kept in `localStorage`. Nothing is sent anywhere.
+
+Not available there: accounts, the Stripe card check and the optional LLM merchant naming. Those need the server app.
+
+How it works:
+
+- `STATIC_DEMO=1` switches `next.config.ts` to `output: "export"` and treats only `*.static.tsx` files as routes (`app/layout.static.tsx`, `app/page.static.tsx`, `app/demo/page.static.tsx`). Server pages, API routes and server actions are left out.
+- Shared, browser-safe logic lives in `lib/engine.ts`. The server dashboard and the demo compute their numbers with the same `buildDashboard`.
+- `.github/workflows/pages.yml` builds and deploys on every push to `main`, on demand, and monthly so the sample data stays current.
+
+```bash
+npm run build:pages   # writes the static site to out/, served under /The-Watchdog
+```
+
+To enable it on a fork, set **Settings → Pages → Source** to **GitHub Actions**. For a different repository name, set `PAGES_BASE_PATH` (for example `/my-repo`) in the workflow.
 
 ## Deploying
 

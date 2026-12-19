@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AlertRow } from "@/lib/queries";
+import type { AlertRow } from "@/lib/engine";
 import type { AlertStatus } from "@/lib/types";
 import { alertReason, monthLabel } from "@/lib/format";
 import { formatUSD } from "@/lib/money";
@@ -41,7 +41,25 @@ function Segmented<T extends string>({
   );
 }
 
-export default function AlertsTable({ alerts, month }: { alerts: AlertRow[]; month: string }) {
+async function saveViaApi(id: number, status: AlertStatus): Promise<boolean> {
+  const res = await fetch(`/api/alerts/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  return res.ok;
+}
+
+export default function AlertsTable({
+  alerts,
+  month,
+  onStatusChange = saveViaApi,
+}: {
+  alerts: AlertRow[];
+  month: string;
+  /** Persists a decision. Defaults to the server API; the browser demo saves locally. */
+  onStatusChange?: (id: number, status: AlertStatus) => Promise<boolean>;
+}) {
   const router = useRouter();
   const [scope, setScope] = useState<"month" | "all">("month");
   const [showDismissed, setShowDismissed] = useState(false);
@@ -60,12 +78,8 @@ export default function AlertsTable({ alerts, month }: { alerts: AlertRow[]; mon
   async function setStatus(id: number, status: AlertStatus) {
     setError(null);
     setOptimistic((o) => ({ ...o, [id]: status }));
-    const res = await fetch(`/api/alerts/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) {
+    const ok = await onStatusChange(id, status).catch(() => false);
+    if (!ok) {
       setError("Couldn't save that change. Try again.");
       setOptimistic((o) => {
         const { [id]: _, ...rest } = o; // eslint-disable-line @typescript-eslint/no-unused-vars

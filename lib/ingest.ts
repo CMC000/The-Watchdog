@@ -7,6 +7,7 @@ import { fallbackVendorName, matchVendorRule, merchantCacheKey, type Resolution 
 import { classifyMerchants } from "./llm";
 import { computeAlerts, monthOf } from "./anomalies";
 import type { Category, Txn } from "./types";
+import { dedupeKey } from "./engine";
 
 /** Resolution order: rules dictionary -> merchant_cache -> optional LLM -> "Other". */
 export async function resolveMerchants(
@@ -59,10 +60,7 @@ export async function resolveMerchants(
 }
 
 export function dedupeHash(r: ParsedRow, occurrence: number): string {
-  return crypto
-    .createHash("sha1")
-    .update(`${r.date}|${r.rawMerchant}|${r.amountCents}|${r.cardholder}|${occurrence}`)
-    .digest("hex");
+  return crypto.createHash("sha1").update(dedupeKey(r, occurrence)).digest("hex");
 }
 
 export async function ingestRows(

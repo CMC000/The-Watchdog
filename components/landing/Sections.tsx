@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComputedAlert } from "@/lib/anomalies";
 import type { DemoPreview } from "@/lib/demoPreview";
 import { formatUSD } from "@/lib/money";
@@ -112,7 +113,9 @@ export function HowItWorks() {
 
 /* ---------- Security ---------- */
 
-const TRUST = [
+export type TrustItem = { title: string; body: string; icon: React.ReactNode };
+
+export const SERVER_TRUST: TrustItem[] = [
   {
     title: "Card details stay with Stripe",
     body: "You verify a card on Stripe's own page. SpendWatch never sees the number, and you are not charged.",
@@ -135,7 +138,31 @@ const TRUST = [
   },
 ];
 
-export function Trust() {
+/** Claims for the GitHub Pages demo, where nothing is uploaded and there are no accounts. */
+export const DEMO_TRUST: TrustItem[] = [
+  {
+    title: "Nothing leaves your browser",
+    body: "Your CSV is read and analysed on your own computer. No file, row or total is sent anywhere.",
+    icon: <path d="M3 5h18v11H3zM8 20h8M12 16v4" />,
+  },
+  {
+    title: "No account needed",
+    body: "Open the demo and start. There is no sign-up and no card.",
+    icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />,
+  },
+  {
+    title: "Clear it any time",
+    body: "Your data and decisions are kept only in this browser. Reset removes them in one click.",
+    icon: <path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" />,
+  },
+  {
+    title: "Math you can check",
+    body: "Totals and alerts come from plain, documented rules, and the code is open on GitHub.",
+    icon: <path d="M5 5h14v14H5zM9 9h6M9 13h6M9 17h3" />,
+  },
+];
+
+export function Trust({ items = SERVER_TRUST }: { items?: TrustItem[] }) {
   return (
     <section id="security" className="mx-auto max-w-6xl px-5 py-24 sm:px-8" aria-labelledby="trust-title">
       <div className="grid gap-12 md:grid-cols-[minmax(0,22rem)_1fr]">
@@ -146,7 +173,7 @@ export function Trust() {
           <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">Finance data is sensitive. SpendWatch keeps as little as it can and shows its working.</p>
         </div>
         <ul className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
-          {TRUST.map((t) => (
+          {items.map((t) => (
             <li key={t.title}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="text-cobalt" aria-hidden>
                 {t.icon}
@@ -163,7 +190,7 @@ export function Trust() {
 
 /* ---------- Closing + footer ---------- */
 
-export function ClosingCta({ signedIn }: { signedIn: boolean }) {
+export function ClosingCta({ cta, note }: { cta: { href: string; label: string }; note?: string }) {
   return (
     <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
       <div className="relative overflow-hidden rounded-[20px] bg-cobalt-deep px-6 py-14 text-white sm:px-14 sm:py-16">
@@ -175,14 +202,14 @@ export function ClosingCta({ signedIn }: { signedIn: boolean }) {
           <p className="mt-4 text-[17px] leading-relaxed text-white/75">It takes one CSV. If you just want to look around, the sample data is one click away.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <ButtonLink
-              href={signedIn ? "/app" : "/signup"}
+              href={cta.href}
               size="lg"
               variant="secondary"
               className="border-transparent !bg-white hover:!bg-white/90"
             >
-              {signedIn ? "Open dashboard" : "Start free"}
+              {cta.label}
             </ButtonLink>
-            {!signedIn && <span className="text-[14px] text-white/70">Card check only. You won&apos;t be charged.</span>}
+            {note && <span className="text-[14px] text-white/70">{note}</span>}
           </div>
         </div>
       </div>
@@ -190,14 +217,23 @@ export function ClosingCta({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ links }: { links: { href: string; label: string; external?: boolean }[] }) {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-[14px] text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Logo />
         <div className="flex gap-6">
-          <a href="/login" className="hover:text-ink">Log in</a>
-          <a href="/signup" className="hover:text-ink">Create account</a>
+          {links.map((l) =>
+            l.external ? (
+              <a key={l.href} href={l.href} className="hover:text-ink">
+                {l.label}
+              </a>
+            ) : (
+              <Link key={l.href} href={l.href} className="hover:text-ink">
+                {l.label}
+              </Link>
+            ),
+          )}
           <span>© {new Date().getFullYear()} SpendWatch</span>
         </div>
       </div>

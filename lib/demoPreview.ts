@@ -4,8 +4,8 @@
  */
 import { generateDemoRows } from "./demo";
 import { computeAlerts, monthlyByCategory, type ComputedAlert } from "./anomalies";
-import { fallbackVendorName, matchVendorRule } from "./vendors";
-import type { Category, Txn } from "./types";
+import { normalizeRows } from "./engine";
+import type { Txn } from "./types";
 
 export interface DemoPreview {
   month: string;
@@ -19,10 +19,7 @@ export interface DemoPreview {
 }
 
 export function getDemoPreview(ref: Date = new Date()): DemoPreview {
-  const txns: Txn[] = generateDemoRows(ref).map((r) => {
-    const res = matchVendorRule(r.rawMerchant) ?? { vendor: fallbackVendorName(r.rawMerchant), category: "Other" as Category };
-    return { ...r, month: r.date.slice(0, 7), vendor: res.vendor, category: res.category };
-  });
+  const txns: Txn[] = normalizeRows(generateDemoRows(ref));
   const chart = monthlyByCategory(txns);
   const month = chart[chart.length - 1].month;
   const prev = chart[chart.length - 2];

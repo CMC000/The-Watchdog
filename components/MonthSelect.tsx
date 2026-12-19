@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { monthLabel } from "@/lib/format";
 
-export default function MonthSelect({ months, value }: { months: string[]; value: string }) {
+export default function MonthSelect({ months, value, onChange }: { months: string[]; value: string; onChange?: (month: string) => void }) {
   const router = useRouter();
   return (
     <label className="relative">
@@ -10,7 +10,7 @@ export default function MonthSelect({ months, value }: { months: string[]; value
       <select
         className="h-9 appearance-none rounded-[10px] border border-line-strong bg-surface pl-3 pr-8 text-[14px] font-medium text-ink hover:border-ink-faint"
         value={value}
-        onChange={(e) => router.push(`/app?month=${e.target.value}`)}
+        onChange={(e) => (onChange ? onChange(e.target.value) : router.push(`/app?month=${e.target.value}`))}
       >
         {[...months].reverse().map((m) => (
           <option key={m} value={m}>
