@@ -1,13 +1,27 @@
 "use client";
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CATEGORY_COLORS, monthLabel } from "@/lib/format";
 import { formatUSD } from "@/lib/money";
 
 type Row = { month: string; Cloud: number; "AI/LLM": number; Productivity: number; DevTools: number };
 const SERIES = ["Cloud", "AI/LLM", "Productivity", "DevTools"] as const;
 
-export default function SpendChart({ data, selectedMonth }: { data: Row[]; selectedMonth: string }) {
+/** One category in one month, picked by clicking an alert. Everything else in the chart fades back. */
+export type ChartHighlight = { month: string; category: string; vendor: string };
+
+export default function SpendChart({
+  data,
+  selectedMonth,
+  highlight,
+  onClearHighlight,
+}: {
+  data: Row[];
+  selectedMonth: string;
+  highlight?: ChartHighlight | null;
+  onClearHighlight?: () => void;
+}) {
+  const lit = (month: string, series: string) => !highlight || (highlight.month === month && highlight.category === series);
   const [view, setView] = useState<"chart" | "table">("chart");
   return (
     <section className="rounded-[14px] border border-line bg-surface p-5 sm:p-6">
@@ -41,6 +55,19 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
             </li>
           ))}
         </ul>
+        {highlight && (
+          <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-surface-subtle px-3 py-2 text-[13px] text-ink-muted" role="status">
+            <span>
+              Showing <span className="font-medium text-ink">{highlight.vendor}</span>&apos;s category,{" "}
+              <span className="font-medium text-ink">{highlight.category}</span>, in {monthLabel(highlight.month, "long")}.
+            </span>
+            {onClearHighlight && (
+              <button type="button" onClick={onClearHighlight} className="font-medium text-cobalt hover:text-cobalt-hover">
+                Show all
+              </button>
+            )}
+          </p>
+        )}
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} barCategoryGap="28%">
@@ -49,7 +76,7 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
                 dataKey="month"
                 tickFormatter={(m: string) => monthLabel(m)}
                 tick={({ x, y, payload }) => (
-                  <text x={x} y={Number(y) + 14} textAnchor="middle" fontSize={12} fill={payload.value === selectedMonth ? "#0F1B33" : "#8A97AD"} fontWeight={payload.value === selectedMonth ? 600 : 400}>
+                  <text x={x} y={Number(y) + 14} textAnchor="middle" fontSize={12} fill={payload.value === selectedMonth ? "#0F1B33" : "#5B6B86"} fontWeight={payload.value === selectedMonth ? 600 : 400}>
                     {monthLabel(payload.value)}
                   </text>
                 )}
@@ -58,7 +85,7 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
               />
               <YAxis
                 tickFormatter={(c: number) => formatUSD(c, { compact: true })}
-                tick={{ fontSize: 12, fill: "#8A97AD" }}
+                tick={{ fontSize: 12, fill: "#5B6B86" }}
                 axisLine={false}
                 tickLine={false}
                 width={72}
@@ -69,10 +96,10 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
                   if (!active || !payload?.length) return null;
                   const total = payload.reduce((s, p) => s + Number(p.value ?? 0), 0);
                   return (
-                    <div className="num min-w-48 rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-[13px] shadow-[var(--shadow-pop)]">
-                      <div className="mb-1.5 font-semibold text-ink">{monthLabel(String(label), "long")}</div>
+                    <div className="num min-w-48 rounded-[10px] bg-tooltip px-3.5 py-2.5 text-[13px] text-white shadow-[var(--shadow-pop)]">
+                      <div className="mb-1.5 font-semibold">{monthLabel(String(label), "long")}</div>
                       {[...payload].reverse().map((p) => (
-                        <div key={String(p.dataKey)} className="flex items-center justify-between gap-6 py-0.5 text-ink-muted">
+                        <div key={String(p.dataKey)} className="flex items-center justify-between gap-6 py-0.5 text-white/75">
                           <span className="flex items-center gap-1.5">
                             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
                             {String(p.dataKey)}
@@ -80,7 +107,7 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
                           <span className="tabular-nums">{formatUSD(Number(p.value), { compact: true })}</span>
                         </div>
                       ))}
-                      <div className="mt-1.5 flex justify-between border-t border-line pt-1.5 font-semibold text-ink">
+                      <div className="mt-1.5 flex justify-between border-t border-white/15 pt-1.5 font-semibold">
                         <span>Total</span>
                         <span className="tabular-nums">{formatUSD(total, { compact: true })}</span>
                       </div>
@@ -98,7 +125,11 @@ export default function SpendChart({ data, selectedMonth }: { data: Row[]; selec
                   strokeWidth={2}
                   radius={i === SERIES.length - 1 ? [4, 4, 0, 0] : 0}
                   maxBarSize={48}
-                />
+                >
+                  {data.map((r) => (
+                    <Cell key={r.month} fillOpacity={lit(r.month, s) ? 1 : 0.22} />
+                  ))}
+                </Bar>
               ))}
             </BarChart>
           </ResponsiveContainer>

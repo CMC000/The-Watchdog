@@ -27,9 +27,13 @@ export function alertReason(d: AlertDetail, amountCents: number): string {
   }
 }
 
+/**
+ * Chart series. Each is at least 3:1 against white so bars stay readable, and none reuses an alert
+ * colour (red spike, amber duplicate, teal new).
+ */
 export const CATEGORY_COLORS = {
   Cloud: "#257de0",
-  "AI/LLM": "#f47230",
-  Productivity: "#00b894",
-  DevTools: "#f2a600",
+  "AI/LLM": "#e0601c",
+  Productivity: "#00987a",
+  DevTools: "#8a5cd0",
 } as const;

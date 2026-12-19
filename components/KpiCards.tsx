@@ -10,9 +10,11 @@ export interface KpiStripProps {
   cancelWasteCents?: number;
   allTimeActiveAlerts?: number;
   compact?: boolean;
+  /** When given, "N open across all months" becomes a button that shows those alerts. */
+  onShowAll?: () => void;
 }
 
-/** One panel, three columns split by hairlines. Flagged waste is the emphasised figure. */
+/** One panel, three columns split by hairlines. Flagged waste is the emphasised figure, red while there is any. */
 export default function KpiCards(p: KpiStripProps) {
   const delta = p.prevSaasSpendCents ? (p.saasSpendCents - p.prevSaasSpendCents) / p.prevSaasSpendCents : null;
   const big = p.compact ? "text-[26px]" : "text-[34px]";
@@ -36,7 +38,7 @@ export default function KpiCards(p: KpiStripProps) {
       </div>
       <div className={`${pad} relative`}>
         <p className="text-[13px] text-ink-muted">Flagged as likely waste</p>
-        <p className={`num mt-1.5 font-semibold tracking-[-0.02em] text-cobalt ${big}`}>
+        <p className={`num mt-1.5 font-semibold tracking-[-0.02em] ${p.flaggedWasteCents > 0 ? "text-spike" : ""} ${big}`}>
           {formatUSD(p.flaggedWasteCents, { compact: true })}
         </p>
         <p className="mt-1 text-[13px] text-ink-muted">
@@ -49,7 +51,15 @@ export default function KpiCards(p: KpiStripProps) {
         <p className="text-[13px] text-ink-muted">Alerts to review</p>
         <p className={`num mt-1.5 font-semibold tracking-[-0.02em] ${big}`}>{p.activeAlerts}</p>
         <p className="mt-1 text-[13px] text-ink-muted">
-          {p.allTimeActiveAlerts !== undefined ? `${p.allTimeActiveAlerts} open across all months` : `In ${p.monthLabel}`}
+          {p.allTimeActiveAlerts === undefined ? (
+            `In ${p.monthLabel}`
+          ) : p.onShowAll && p.allTimeActiveAlerts > 0 ? (
+            <button type="button" onClick={p.onShowAll} className="font-medium text-cobalt underline-offset-2 hover:text-cobalt-hover hover:underline">
+              {p.allTimeActiveAlerts} open across all months
+            </button>
+          ) : (
+            `${p.allTimeActiveAlerts} open across all months`
+          )}
         </p>
       </div>
     </section>

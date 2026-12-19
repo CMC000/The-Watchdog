@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAlerts } from "@/lib/anomalies";
 import { generateDemoRows } from "@/lib/demo";
-import { buildDashboard, dedupeKeys, normalizeRows, type AlertRow } from "@/lib/engine";
+import { alertEvidence, buildDashboard, dedupeKeys, EVIDENCE_LIMIT, normalizeRows, type AlertRow } from "@/lib/engine";
 import { getDemoPreview } from "@/lib/demoPreview";
 
 const REF = new Date("2026-12-15T12:00:00Z");
@@ -58,5 +58,51 @@ describe("buildDashboard", () => {
     const txns = normalizeRows(generateDemoRows(REF));
     expect(buildDashboard(txns, [], "1999-01").month).toBe("2026-11");
     expect(buildDashboard(txns, [], "2026-09").month).toBe("2026-09");
+  });
+});
+
+describe("alertEvidence", () => {
+  const t = (date: string, rawMerchant: string, amountCents: number, cardholder: string) =>
+    normalizeRows([{ date, rawMerchant, amountCents, cardholder }])[0];
+
+  it("returns only that vendor's charges in that month, by date", () => {
+    const txns = [
+      t("2026-11-20", "OPENAI *API", 9000, "Ana"),
+      t("2026-11-02", "OPENAI *API", 4000, "Ben"),
+      t("2026-10-15", "OPENAI *API", 3000, "Ana"),
+      t("2026-11-05", "FIGMA", 1500, "Ana"),
+    ];
+    const ev = alertEvidence(txns, { type: "spike", vendor: "OpenAI", month: "2026-11" });
+    expect(ev.count).toBe(2);
+    expect(ev.lines.map((l) => [l.date, l.amountCents, l.cardholder])).toEqual([
+      ["2026-11-02", 4000, "Ben"],
+      ["2026-11-20", 9000, "Ana"],
+    ]);
+    expect(ev.lines[0].rawMerchant).toBe("OPENAI *API");
+  });
+
+  it("groups duplicate-seat evidence by cardholder", () => {
+    const txns = [
+      t("2026-11-01", "FIGMA", 1500, "Zoe"),
+      t("2026-11-03", "FIGMA", 1500, "Ana"),
+      t("2026-11-09", "FIGMA", 1500, "Zoe"),
+    ];
+    const ev = alertEvidence(txns, { type: "duplicate", vendor: "Figma", month: "2026-11" });
+    expect(ev.lines.map((l) => `${l.cardholder} ${l.date}`)).toEqual(["Ana 2026-11-03", "Zoe 2026-11-01", "Zoe 2026-11-09"]);
+  });
+
+  it("caps the lines shown but reports the full count", () => {
+    const txns = Array.from({ length: EVIDENCE_LIMIT + 5 }, (_, i) => t(`2026-11-${String((i % 28) + 1).padStart(2, "0")}`, "OPENAI *API", 100, "Ana"));
+    const ev = alertEvidence(txns, { type: "spike", vendor: "OpenAI", month: "2026-11" });
+    expect(ev.lines).toHaveLength(EVIDENCE_LIMIT);
+    expect(ev.count).toBe(EVIDENCE_LIMIT + 5);
+  });
+
+  it("is attached to every dashboard alert, and adds up to the alert's spend", () => {
+    const { dash } = demoDashboard();
+    for (const a of dash.alerts) {
+      expect(a.evidence!.count).toBeGreaterThan(0);
+      expect(a.evidence!.lines.reduce((s, l) => s + l.amountCents, 0)).toBe(a.amountCents);
+    }
   });
 });

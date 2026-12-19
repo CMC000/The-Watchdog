@@ -17,7 +17,24 @@ export interface AlertRow {
   wasteCents: number;
   status: AlertStatus;
   detail: AlertDetail;
+  /** The card transactions behind the alert, filled in by buildDashboard. */
+  evidence?: Evidence;
 }
+
+export interface EvidenceLine {
+  date: string;
+  rawMerchant: string;
+  cardholder: string;
+  amountCents: number;
+}
+export interface Evidence {
+  lines: EvidenceLine[];
+  /** All matching transactions, including any beyond the lines shown. */
+  count: number;
+}
+
+/** Most rows shown under one alert; enough for any real vendor-month, bounded for huge exports. */
+export const EVIDENCE_LIMIT = 50;
 
 const TYPE_ORDER: Record<AlertType, number> = { spike: 0, duplicate: 1, new_recurring: 2 };
 
@@ -62,6 +79,31 @@ export function sortAlerts<T extends Pick<AlertRow, "month" | "type" | "wasteCen
   );
 }
 
+/**
+ * The transactions behind an alert: that vendor's charges in that month. Duplicate-seat evidence
+ * is grouped by cardholder so each person's spend reads as a block; everything else is by date.
+ */
+export function alertEvidence(
+  txns: Txn[],
+  alert: Pick<AlertRow, "type" | "vendor" | "month">,
+): Evidence {
+  const rows = txns.filter((t) => t.vendor === alert.vendor && t.month === alert.month);
+  rows.sort((a, b) =>
+    alert.type === "duplicate"
+      ? a.cardholder.localeCompare(b.cardholder) || a.date.localeCompare(b.date)
+      : a.date.localeCompare(b.date) || a.cardholder.localeCompare(b.cardholder),
+  );
+  return {
+    count: rows.length,
+    lines: rows.slice(0, EVIDENCE_LIMIT).map((t) => ({
+      date: t.date,
+      rawMerchant: t.rawMerchant,
+      cardholder: t.cardholder,
+      amountCents: t.amountCents,
+    })),
+  };
+}
+
 /** Everything the dashboard shows, computed from transactions and alerts (with their saved statuses). */
 export function buildDashboard(txns: Txn[], alerts: AlertRow[], requestedMonth?: string) {
   const chart = monthlyByCategory(txns);
@@ -73,7 +115,7 @@ export function buildDashboard(txns: Txn[], alerts: AlertRow[], requestedMonth?:
     m ? txns.filter((t) => t.month === m && t.category !== "Other").reduce((a, t) => a + t.amountCents, 0) : 0;
   const allSpend = (m?: string) => (m ? txns.filter((t) => t.month === m).reduce((a, t) => a + t.amountCents, 0) : 0);
 
-  const allAlerts = sortAlerts(alerts);
+  const allAlerts = sortAlerts(alerts).map((a) => ({ ...a, evidence: alertEvidence(txns, a) }));
   const monthAlerts = allAlerts.filter((a) => a.month === month);
   const kpis = {
     saasSpendCents: saasTotal(month),

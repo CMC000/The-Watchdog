@@ -21,7 +21,7 @@ export default function LandingPage({
   footerLinks: { href: string; label: string; external?: boolean }[];
 }) {
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-x-clip">
       {/* soft cobalt light behind the hero; decorative only */}
       <div
         aria-hidden
@@ -46,7 +46,7 @@ export default function LandingPage({
           </div>
         </section>
 
-        <section id="product" className="mx-auto max-w-6xl scroll-mt-6 px-3 pb-8 sm:px-8" aria-label="Sample SpendWatch report">
+        <section id="product" className="mx-auto max-w-6xl px-3 pb-8 sm:px-8" aria-label="Sample SpendWatch report">
           <ProductShot demo={demo} />
           <p className="mt-4 text-center text-[13px] text-ink-faint">Sample data from a 25-person startup. Every number is computed by the same rules you get.</p>
         </section>

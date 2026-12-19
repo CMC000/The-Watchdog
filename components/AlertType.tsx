@@ -1,23 +1,36 @@
 import type { AlertType } from "@/lib/types";
+import {
+  DUPLICATE_MIN_CARDHOLDERS,
+  NEW_RECURRING_MIN_CENTS,
+  SPIKE_ABS_OVER_AVG_CENTS,
+  SPIKE_MIN_MOM_DELTA_CENTS,
+  SPIKE_MOM_PCT,
+  SPIKE_ROLLING_MONTHS,
+} from "@/lib/anomalies";
+import { formatUSD } from "@/lib/money";
+
+const usd = (c: number) => formatUSD(c, { compact: true });
+// Rule text is built from the engine's own thresholds, so the copy cannot drift from the code.
+const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five"];
 
 export const ALERT_META: Record<AlertType, { label: string; text: string; tint: string; rule: string }> = {
   spike: {
     label: "Spike",
     text: "text-spike",
     tint: "bg-spike-tint",
-    rule: "Spend jumps more than 25% on last month, or more than $500 above its 3-month average.",
+    rule: `Spend jumps more than ${SPIKE_MOM_PCT}% (and at least ${usd(SPIKE_MIN_MOM_DELTA_CENTS)}) on last month, or more than ${usd(SPIKE_ABS_OVER_AVG_CENTS)} above its ${SPIKE_ROLLING_MONTHS}-month average.`,
   },
   duplicate: {
     label: "Duplicate seats",
     text: "text-dup",
     tint: "bg-dup-tint",
-    rule: "The same tool is paid for on two or more people's cards in the same month.",
+    rule: `The same tool is paid for on ${COUNT_WORDS[DUPLICATE_MIN_CARDHOLDERS] ?? DUPLICATE_MIN_CARDHOLDERS} or more people's cards in the same month.`,
   },
   new_recurring: {
     label: "New subscription",
     text: "text-new",
     tint: "bg-new-tint",
-    rule: "A vendor you have never paid before shows up with more than $50 of spend.",
+    rule: `A vendor you have never paid before shows up with more than ${usd(NEW_RECURRING_MIN_CENTS)} of spend.`,
   },
 };
 

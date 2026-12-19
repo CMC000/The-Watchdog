@@ -15,6 +15,8 @@
   --color-cobalt-hover: #2449c9;
   --color-cobalt-tint: #e8eefe;
   --color-cobalt-deep: #1a3aa8;
+  --color-surface-subtle: #f7f9fc; /* evidence rows under an expanded alert */
+  --color-tooltip: #0f1b33; /* dark chart tooltip */
 
   /* Alert states: semantic, never reused as brand or chart colors */
   --color-spike: #d93f3f;
@@ -34,6 +36,8 @@
 
 @layer base {
   html {
+    /* Keeps in-page anchors clear of the sticky top bar. */
+    scroll-padding-top: 5rem;
     background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;

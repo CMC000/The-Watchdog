@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/Button";
@@ -70,11 +70,20 @@ export default function Toolbar({
   hasData,
   actions = apiActions,
   resetConfirm = "Delete all your transactions and alerts?",
+  heading,
+  controls,
+  children,
 }: {
   llmEnabled: boolean;
   hasData: boolean;
   actions?: ToolbarActions;
   resetConfirm?: string;
+  /** Page title block, shown left of the actions in one header row. */
+  heading: ReactNode;
+  /** Extra controls placed before the actions, such as the month picker. */
+  controls?: ReactNode;
+  /** The dashboard. With data loaded, a file dropped anywhere over it is imported. */
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<null | "upload" | "demo" | "reset">(null);
@@ -101,6 +110,8 @@ export default function Toolbar({
     accept: { "text/csv": [".csv"], "application/vnd.ms-excel": [".csv"], "text/plain": [".csv", ".txt"] },
     multiple: true,
     noClick: true,
+    // With data, the whole dashboard is the drop target; it must not become a keyboard stop.
+    noKeyboard: hasData,
     disabled: busy !== null,
   });
 
@@ -124,59 +135,8 @@ export default function Toolbar({
 
   const dropHint = `Brex, Ramp, Stripe or bank CSVs. Columns are detected automatically${llmEnabled ? ", and unfamiliar merchants are named by AI" : ""}.`;
 
-  return (
-    <section className="space-y-3">
-      <div
-        {...getRootProps()}
-        className={`rounded-[14px] border border-dashed transition-colors ${
-          isDragActive ? "border-cobalt bg-cobalt-tint" : "border-line-strong bg-surface"
-        } ${hasData ? "px-5 py-4" : "px-6 py-14 text-center"}`}
-      >
-        <input {...getInputProps()} aria-label="Upload CSV files" />
-        {hasData ? (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-cobalt-tint text-cobalt">
-                <UploadIcon />
-              </span>
-              <div>
-                <p className="text-[14px] font-medium">{busy === "upload" ? "Importing…" : isDragActive ? "Drop to import" : "Add another card export"}</p>
-                <p className="text-[13px] text-ink-muted">{dropHint}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={open} disabled={busy !== null}>
-                Choose files
-              </Button>
-              <Button variant="ghost" onClick={loadDemo} disabled={busy !== null}>
-                {busy === "demo" ? "Loading…" : "Reload sample data"}
-              </Button>
-              <Button variant="ghost" onClick={reset} disabled={busy !== null}>
-                Reset
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="mx-auto max-w-md">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-[12px] bg-cobalt-tint text-cobalt">
-              <UploadIcon />
-            </span>
-            <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.01em]">
-              {busy === "upload" ? "Importing…" : isDragActive ? "Drop to import" : "Drop your card export here"}
-            </h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{dropHint}</p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Button onClick={loadDemo} disabled={busy !== null} size="lg">
-                {busy === "demo" ? "Loading…" : "Load Demo Data"}
-              </Button>
-              <Button variant="secondary" size="lg" onClick={open} disabled={busy !== null}>
-                Choose CSV files
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
+  const feedback = (message || results) && (
+    <div className="mt-4 space-y-1.5">
       {message && (
         <p className="text-[14px] text-ink-muted" role="status">
           {message}
@@ -209,6 +169,75 @@ export default function Toolbar({
           ))}
         </ul>
       )}
-    </section>
+    </div>
+  );
+
+  if (hasData) {
+    return (
+      <div {...getRootProps({ tabIndex: -1 })} className="relative outline-none">
+        <input {...getInputProps()} aria-label="Upload CSV files" />
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">{heading}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            {controls}
+            <Button variant="secondary" onClick={open} disabled={busy !== null} title={dropHint}>
+              <UploadIcon />
+              {busy === "upload" ? "Importing…" : "Import CSV"}
+            </Button>
+            <Button variant="ghost" onClick={loadDemo} disabled={busy !== null}>
+              {busy === "demo" ? "Loading…" : "Reload sample data"}
+            </Button>
+            <Button variant="ghost" onClick={reset} disabled={busy !== null}>
+              Reset
+            </Button>
+          </div>
+        </header>
+        {feedback}
+        <div className="mt-6">{children}</div>
+        {isDragActive && (
+          <div className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-[20px] border-2 border-dashed border-cobalt bg-cobalt-tint/85 backdrop-blur-sm">
+            <div className="text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-[12px] bg-surface text-cobalt">
+                <UploadIcon />
+              </span>
+              <p className="mt-4 text-[20px] font-semibold tracking-[-0.01em]">Drop to import</p>
+              <p className="mt-1 text-[14px] text-ink-muted">{dropHint}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <header>{heading}</header>
+      <div
+        {...getRootProps()}
+        className={`mt-6 rounded-[14px] border border-dashed px-6 py-14 text-center transition-colors ${
+          isDragActive ? "border-cobalt bg-cobalt-tint" : "border-line-strong bg-surface"
+        }`}
+      >
+        <input {...getInputProps()} aria-label="Upload CSV files" />
+        <div className="mx-auto max-w-md">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-[12px] bg-cobalt-tint text-cobalt">
+            <UploadIcon />
+          </span>
+          <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.01em]">
+            {busy === "upload" ? "Importing…" : isDragActive ? "Drop to import" : "Drop your card export here"}
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{dropHint}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button onClick={loadDemo} disabled={busy !== null} size="lg">
+              {busy === "demo" ? "Loading…" : "Load Demo Data"}
+            </Button>
+            <Button variant="secondary" size="lg" onClick={open} disabled={busy !== null}>
+              Choose CSV files
+            </Button>
+          </div>
+        </div>
+      </div>
+      {feedback}
+    </div>
   );
 }

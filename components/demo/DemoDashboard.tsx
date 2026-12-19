@@ -12,9 +12,7 @@ import { monthLabel } from "@/lib/format";
 import type { AlertStatus, Txn } from "@/lib/types";
 import DemoShell from "@/components/demo/DemoShell";
 import Toolbar, { type ToolbarActions, type UploadResult } from "@/components/Toolbar";
-import KpiCards from "@/components/KpiCards";
-import SpendChart from "@/components/SpendChart";
-import AlertsTable from "@/components/AlertsTable";
+import DashboardView from "@/components/DashboardView";
 import MonthSelect from "@/components/MonthSelect";
 
 const STORAGE_KEY = "spendwatch-demo-v1";
@@ -151,34 +149,27 @@ export default function DemoDashboard() {
   const label = empty ? "" : monthLabel(data.month, "long");
 
   return (
-    <DemoShell actions={ready && !empty && <MonthSelect months={data.months} value={data.month} onChange={setMonth} />}>
-      <div>
-        <h1 className="display text-[28px] sm:text-[32px]">{empty ? "Try SpendWatch" : `Spend review, ${label}`}</h1>
-        <p className="mt-1.5 max-w-[65ch] text-[15px] text-ink-muted">
-          {empty
-            ? "Load the sample data or drop in your own card export. Everything runs in this browser, and nothing is uploaded."
-            : `${data.txnCount.toLocaleString("en-US")} transactions across ${data.months.length} months. Stored only in this browser.`}
-        </p>
-      </div>
-
+    <DemoShell>
       {ready && (
-        <>
-          <div className="mt-6">
-            <Toolbar
-              llmEnabled={false}
-              hasData={!empty}
-              actions={actions}
-              resetConfirm="Clear all transactions and decisions from this browser?"
-            />
-          </div>
-          {!empty && (
-            <div className="mt-6 space-y-6">
-              <KpiCards monthLabel={label} {...data.kpis} />
-              <SpendChart data={data.chart} selectedMonth={data.month} />
-              <AlertsTable alerts={data.alerts} month={data.month} onStatusChange={onStatusChange} />
-            </div>
-          )}
-        </>
+        <Toolbar
+          llmEnabled={false}
+          hasData={!empty}
+          actions={actions}
+          resetConfirm="Clear all transactions and decisions from this browser?"
+          controls={!empty && <MonthSelect months={data.months} value={data.month} onChange={setMonth} />}
+          heading={
+            <>
+              <h1 className="display text-[28px] sm:text-[32px]">{empty ? "Try SpendWatch" : `Spend review, ${label}`}</h1>
+              <p className="mt-1.5 max-w-[65ch] text-[15px] text-ink-muted">
+                {empty
+                  ? "Load the sample data or drop in your own card export. Everything runs in this browser, and nothing is uploaded."
+                  : `${data.txnCount.toLocaleString("en-US")} transactions across ${data.months.length} months. Stored only in this browser.`}
+              </p>
+            </>
+          }
+        >
+          {!empty && <DashboardView data={data} monthLabel={label} onStatusChange={onStatusChange} />}
+        </Toolbar>
       )}
     </DemoShell>
   );
